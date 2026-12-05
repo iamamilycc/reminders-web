@@ -332,7 +332,7 @@ function cleanBonus(raw){
 function cleanDed(raw){return cleanBonus(raw)}
 function cleanTomb(raw){
  if(!raw||typeof raw!=='object')return null;
- var kind=['task','bonus','ded'].indexOf(raw.kind)>-1?raw.kind:null;if(!kind)return null;
+ var kind=['task','bonus','ded','logreset'].indexOf(raw.kind)>-1?raw.kind:null;if(!kind)return null;
  var key=String(raw.key==null?'':raw.key).slice(0,60);if(!key)return null;
  return {kind:kind,key:key,ts:num(raw.ts,0,0,1e15)};
 }
@@ -888,6 +888,9 @@ function mergeData(L,R){
  var seen={},logs=[];
  [L.logs||[],R.logs||[]].forEach(function(arr){arr.forEach(function(l){var k=logKey(l);if(!seen[k]){seen[k]=1;logs.push(l)}})});
  logs.sort(function(a,b){var ka=logKey(a),kb=logKey(b);return ka<kb?-1:ka>kb?1:0});
+ /* 清零墓碑：logreset:kid 存在时，丢掉该孩子在重置日期之前的所有扣分记录（重新开始计算）；重置日当天及之后的记录保留。墓碑靠 deleted 数组传播，旧页面不认会丢掉它，所以推数据前要先保证各设备都已加载新版页面。 */
+ var rk=tm['logreset:kid'];
+ if(rk!=null){var rd=new Date(rk);var rds=rd.getFullYear()+'-'+('0'+(rd.getMonth()+1)).slice(-2)+'-'+('0'+rd.getDate()).slice(-2);logs=logs.filter(function(l){return !(l.op==='kid'&&l.date<rds)})}
  function mergeRecs(la,ra,kind){
    var m={},out=[];
    [la||[],ra||[]].forEach(function(arr){arr.forEach(function(b){var k=String(b.ts||0)+'|'+b.date+'|'+b.points+'|'+b.reason;if(!m[k]){m[k]=1;out.push(b)}})});
